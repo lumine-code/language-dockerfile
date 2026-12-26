@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("dockerfile conservative indentation", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-dockerfile");
     editor = await lumine.workspace.open("Dockerfile");
     editor.update({ autoIndent: true, tabLength: 2, softTabs: true });
@@ -15,12 +16,12 @@ describe("dockerfile conservative indentation", () => {
     return editor.lineTextForBufferRow(1);
   }
   it("does not guess indentation from an unfinished construct", async () => {
-    expect(await newline("RUN [")).toBe("");
+    assert.equal(await newline("RUN ["), "");
   });
   it("inherits manual indentation when continuing a line", async () => {
-    expect(await newline("  RUN echo value")).toBe("  ");
+    assert.equal(await newline("  RUN echo value"), "  ");
   });
   it("ignores structural-looking punctuation in comments", async () => {
-    expect(await newline("# RUN [ {")).toBe("");
+    assert.equal(await newline("# RUN [ {"), "");
   });
 });

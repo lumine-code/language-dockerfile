@@ -1,8 +1,10 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const highlightsPath = path.join(__dirname, "..", "grammars", "dockerfile-highlights.scm");
+const highlightsPath = path.join(__dirname, "../..", "grammars", "dockerfile-highlights.scm");
 
 // Asserts the scopes the grammar actually produces, using the fixture beside
 // this file. `runGrammarTests` reads `<- scope` and `^ scope` assertions out of
@@ -17,13 +19,13 @@ describe("Dockerfile Tree-sitter grammar", () => {
   });
 
   it("tokenizes the fixture", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.Dockerfile"), /#/);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "sample.Dockerfile"), /#/);
   });
 
   it("keeps heredoc body captures local inside a large block", async () => {
     const query = fs.readFileSync(highlightsPath, "utf8");
-    expect(query).not.toContain("(heredoc_block\n  (heredoc_line)");
-    expect(query).toContain("(#is? test.childOfType heredoc_block)");
+    assert.ok(!query.includes("(heredoc_block\n  (heredoc_line)"));
+    assert.ok(query.includes("(#is? test.childOfType heredoc_block)"));
 
     const editor = await lumine.workspace.open("Dockerfile");
     editor.setText(
@@ -37,9 +39,12 @@ describe("Dockerfile Tree-sitter grammar", () => {
     );
     await editor.languageMode.ready;
 
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
-    expect(editor.scopeDescriptorForBufferPosition([3000, 0]).getScopesArray()).toContain(
-      "string.unquoted.heredoc.dockerfile",
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([3000, 0])
+        .getScopesArray()
+        .includes("string.unquoted.heredoc.dockerfile"),
     );
     const queryCaptures = (await editor.getGrammar().getQuery("highlightsQuery")).captures(
       editor.languageMode.tree.rootNode,
@@ -51,9 +56,10 @@ describe("Dockerfile Tree-sitter grammar", () => {
     const captures = queryCaptures.filter(
       ({ name }) => name === "string.unquoted.heredoc.dockerfile",
     );
-    expect(captures.length).toBe(6);
-    expect(
+    assert.equal(captures.length, 6);
+    assert.equal(
       captures.every(({ node }) => node.startPosition.row >= 3000 && node.startPosition.row < 3006),
-    ).toBe(true);
+      true,
+    );
   });
 });
